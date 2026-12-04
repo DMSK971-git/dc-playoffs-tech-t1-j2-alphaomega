@@ -1,0 +1,128 @@
+{
+  "name": "AlphaOmega · Billetweb et satisfaction (SIMULATION)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "65b935cf-2358-56b2-a965-14018791cf5d",
+      "name": "Lancer la démonstration",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const events=[{\"id\":\"forum-2027\",\"name\":\"Grand Forum de l’Éducation 2027\",\"date\":\"2027-10-13\",\"location\":\"Maison de la Radio, Paris\",\"label\":\"Événement du brief\",\"closed\":true,\"active\":9,\"cancelled\":1,\"present\":[\"P01\",\"P02\",\"P03\",\"P05\",\"P07\",\"P09\"],\"by\":[[\"Écoles et BDE\",4,3],[\"Mairies\",2,1],[\"Instagram\",2,1],[\"Non renseigné\",1,1]]},{\"id\":\"atelier-demo\",\"name\":\"Atelier de préparation\",\"date\":\"2027-11-05\",\"location\":\"Événement fictif\",\"label\":\"Exemple fictif\",\"closed\":true,\"active\":4,\"cancelled\":0,\"present\":[\"P01\",\"P02\",\"P03\"],\"by\":[[\"Écoles et BDE\",3,2],[\"Autres\",1,1]]},{\"id\":\"debat-demo\",\"name\":\"Rencontre avec les écoles\",\"date\":\"2027-11-12\",\"location\":\"Événement fictif\",\"label\":\"Exemple fictif\",\"closed\":false,\"active\":5,\"cancelled\":0,\"present\":[],\"by\":[[\"Écoles et BDE\",5,0]]}];\nreturn [{json:{mode:'simulation',businessDate:'2027-11-06',events}}];"
+      },
+      "id": "e54d512a-2100-5146-b582-c7dc1543cf0a",
+      "name": "Lire Billetweb simulé",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Jeu de données fictif, aucune API."
+    },
+    {
+      "parameters": {
+        "jsCode": "const d=$input.first().json; if(d.mode!=='simulation'||!Array.isArray(d.events)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(d.businessDate))throw new Error('Données de démonstration invalides.');\n const ids=new Set();\n const events=d.events.map(e=>{if(!e||!/^[a-z0-9-]+$/.test(e.id)||ids.has(e.id)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date)||!Array.isArray(e.present)||!Number.isInteger(e.active)||e.active<e.present.length||new Set(e.present).size!==e.present.length||e.present.some(t=>!/^P\\d{2}$/.test(t)))throw new Error('Billets simulés invalides.');ids.add(e.id);\n const x=new Date(e.date+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+1);const due=x.toISOString().slice(0,10);\n return {id:e.id,name:e.name,present:e.present,active:e.active,cancelled:e.cancelled,by:e.by,due,eligible:e.closed===true&&d.businessDate>=due};});\n return [{json:{...d,events}}];"
+      },
+      "id": "51a2e89f-6a1a-54b6-9ea6-f6c94ce67ff5",
+      "name": "Contrôler le pointage et J+1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Ne prépare rien avant J+1 et uniquement après pointage."
+    },
+    {
+      "parameters": {
+        "jsCode": "const d=$input.first().json;const base=\"https://dmsk971-git.github.io/dc-playoffs-tech-t1-j2-alphaomega/\";\n const events=d.events.map(e=>{const ids=e.eligible?[...new Set(e.present.map(t=>e.id+'--'+t))]:[];return {...e,invites:ids,drafts:ids.map(id=>({id,subject:'Votre avis sur '+e.name,url:base+'satisfaction.html?event='+encodeURIComponent(e.id)+'&ticket='+encodeURIComponent(id),status:'simulation_non_envoye'}))};});\n return [{json:{...d,events}}];"
+      },
+      "id": "7d32ccaa-afe8-51ee-a2c2-713a18c1c70a",
+      "name": "Préparer les invitations sans envoi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Clé événement + billet stable. Aucun connecteur d’envoi."
+    },
+    {
+      "parameters": {
+        "jsCode": "const d=$input.first().json;return [{json:{kind:'alphaomega-n8n-demo-v1',mode:'simulation',billetwebConnected:false,sent:0,businessDate:d.businessDate,prepared:d.events.reduce((n,e)=>n+e.invites.length,0),events:d.events.map(e=>({id:e.id,name:e.name,active:e.active,present:e.present.length,cancelled:e.cancelled,due:e.due,invites:e.invites,drafts:e.drafts})),next:'Exporter la sortie JSON et l’importer dans pilotage.html. Aucune requête et aucun envoi.'}}];"
+      },
+      "id": "4df02130-e34e-51d7-a576-ad5d8682ed55",
+      "name": "Retour dashboard à exporter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "Copier la sortie complète en JSON pour l’espace organisateur."
+    }
+  ],
+  "connections": {
+    "Lancer la démonstration": {
+      "main": [
+        [
+          {
+            "node": "Lire Billetweb simulé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire Billetweb simulé": {
+      "main": [
+        [
+          {
+            "node": "Contrôler le pointage et J+1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôler le pointage et J+1": {
+      "main": [
+        [
+          {
+            "node": "Préparer les invitations sans envoi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer les invitations sans envoi": {
+      "main": [
+        [
+          {
+            "node": "Retour dashboard à exporter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {}
+}
